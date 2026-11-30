@@ -1,0 +1,194 @@
+{
+ "_doc": "Penal-substitution counterweights shown beside the non-penal atonement entries. See counterweights.py; tests/test_counterweights.py checks every pairing.",
+ "ane": {
+  "cosmo_015": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Two Humanities: Adam and Christ",
+    "source": "Stott on Romans, “The Two Humanities: Adam and Christ”; also Owen, “The Great Exchange: The Imputation of Christ's Righteousness (2 Corinthians 5:21, Romans 5:19)”",
+    "note": "Stott reads Romans 5 as two representative heads: Adam's 'one trespass brought condemnation for all men' (Rom 5:18), not mortality alone. Owen adds that our sins were imputed to Christ, who bore their penalty, and his righteousness is imputed to us (2 Cor 5:21; Rom 5:19).",
+    "pull": "get_theology_context(theme=\"justification_imputation\", author=\"stott\")"
+   }
+  ],
+  "relig_008": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Crucified Christ and the Suffering Servant of Isaiah 53",
+    "source": "Stott on the cross and the atonement, “The Crucified Christ and the Suffering Servant of Isaiah 53”; also Stott, “The Work of Christ: Bearing Our Sin in Our Place”",
+    "note": "Stott answers that Isaiah 53 joins what Leviticus 16 splits across two goats: 'the LORD has laid upon Him the iniquity of us all,' and 'His soul is made a guilt offering' (Isa 53:6, 10). Hebrews likewise says Christ 'was offered once to bear the sins of many' (Heb 9:28; cf. 1 Pet 2:24).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_012": [
+   {
+    "reading": "penal substitution",
+    "author": "owen",
+    "title": "He Shall See His Seed: The Atonement Infallibly Bears Its Fruit (Isaiah 53)",
+    "source": "Owen — The Death of Death in the Death of Christ (1647), “He Shall See His Seed: The Atonement Infallibly Bears Its Fruit (Isaiah 53)”; also Stott, “Propitiation in His Blood: God Satisfying God”",
+    "note": "Penal-substitution readers answer from inside the taxonomy: Isaiah makes the Servant's death an 'asham, a guilt offering, as he bears 'the iniquity of us all' (Isa 53:6, 10-11; Owen expounds 53:10-11). Stott reads Rom 3:25 as propitiation: God presents Christ to turn aside his own wrath, 'so as to be just' (Rom 3:25-26).",
+    "pull": "get_theology_context(theme=\"justification_imputation\", author=\"owen\")"
+   }
+  ],
+  "relig_013": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "Propitiation in His Blood: God Satisfying God",
+    "source": "Stott on Romans, “Propitiation in His Blood: God Satisfying God”; also Owen, “Eternal Redemption by His Own Blood, One Offering Perfecting Forever (Hebrews 9:12, 9:14, 10:10, 10:14)”",
+    "note": "Stott answers that expiation and propitiation are two sides of one act. God is both subject and object: he presents Christ 'as an atoning sacrifice in His blood' to turn aside his own wrath, 'so as to be just' (Rom 3:25-26; 1 John 4:10). Owen reads Heb 9:12-14 as Christ's own blood removing the real guilt of sin.",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_014": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "Satisfaction for Sin: God Satisfies His Own Holy Love",
+    "source": "Stott on the cross and the atonement, “Satisfaction for Sin: God Satisfies His Own Holy Love”; also Stott, “The Crucified Christ and the Suffering Servant of Isaiah 53”",
+    "note": "Stott reads Lev 17:11 as blood shed because a life must be given, and joins it to 'without the shedding of blood there is no forgiveness' (Heb 9:22). Isaiah gives the Servant the penal vocabulary: 'the punishment that brought us peace was upon Him' (Isa 53:5; cf. 53:12).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_015": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Crucified Christ and the Suffering Servant of Isaiah 53",
+    "source": "Stott on the cross and the atonement, “The Crucified Christ and the Suffering Servant of Isaiah 53”; also Owen, “The Great Exchange: The Imputation of Christ's Righteousness (2 Corinthians 5:21, Romans 5:19)”",
+    "note": "Stott and Owen place the transfer where Isaiah and Paul place it: 'the LORD has laid upon Him the iniquity of us all' (Isa 53:6), and God 'made Him who knew no sin to be sin on our behalf' (2 Cor 5:21). Our sins are imputed to Christ, who bore their penalty (1 Pet 2:24).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_016": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Crucified Christ and the Suffering Servant of Isaiah 53",
+    "source": "Stott on the cross and the atonement, “The Crucified Christ and the Suffering Servant of Isaiah 53”; also Stott, “Satisfaction for Sin: God Satisfies His Own Holy Love”",
+    "note": "Stott answers that Scripture itself supplies the penal pattern the altar is said to lack: the LORD lays the iniquity of us all on the Servant, whose soul is made a guilt offering (Isa 53:6, 10). He also reads Lev 17:11 as blood given as blood shed because a life must be given (Heb 9:22).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_017": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Self-Substitution of God: Subject and Object of the Atonement",
+    "source": "Stott on the cross and the atonement, “The Self-Substitution of God: Subject and Object of the Atonement”; also Stott, “Propitiation: God-Provided Satisfaction of His Own Wrath”",
+    "note": "Stott rejects the same caricature (a Father punishing an unwilling third party, or humans buying favour) and answers with the self-substitution of God. The God who requires satisfaction provides it: he 'did not spare His own Son' (Rom 8:32), and the Son lays his life down 'of My own accord' (John 10:18; 1 John 4:10).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_019": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Problem of Forgiveness: The Gravity of Sin and the Majesty of God",
+    "source": "Stott on the cross and the atonement, “The Problem of Forgiveness: The Gravity of Sin and the Majesty of God”; also Stott, “Propitiation in His Blood: God Satisfying God”",
+    "note": "Stott answers that forgiveness is costly because God is holy: he forgives iniquity yet 'will by no means leave the guilty unpunished' (Exod 34:7). The sins he 'passed over' in forbearance before the cross are vindicated at the cross, where he is 'just' and the justifier (Rom 3:25-26; Heb 9:15; Matt 26:28).",
+    "pull": "get_theology_context(theme=\"propitiation\", author=\"stott\")"
+   }
+  ],
+  "relig_020": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Crucified Christ and the Suffering Servant of Isaiah 53",
+    "source": "Stott on the cross and the atonement, “The Crucified Christ and the Suffering Servant of Isaiah 53”; also Stott, “Redemption: Liberation from Bondage at the Price of Christ's Blood”",
+    "note": "Penal-substitution readers hear the Lamb against Isaiah 53, where the Servant is 'led like a lamb to the slaughter' and bears 'the iniquity of us all' (Isa 53:6-7; so Stott on Isaiah 53 behind the passion). Stott treats the Lamb's blood as a ransom price: 'by Your blood You purchased for God' (Rev 5:9; cf. 1 Pet 1:18-19).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "relig_021": [
+   {
+    "reading": "penal substitution",
+    "author": "owen",
+    "title": "Eternal Redemption by His Own Blood, One Offering Perfecting Forever (Hebrews 9:12, 9:14, 10:10, 10:14)",
+    "source": "Owen — Exposition of Hebrews (1668-84), “Eternal Redemption by His Own Blood, One Offering Perfecting Forever (Hebrews 9:12, 9:14, 10:10, 10:14)”; also Owen, “A Merciful and Faithful High Priest to Make Propitiation (Hebrews 2:17)”",
+    "note": "Owen reads Hebrews as one offering of Christ's own blood that secures 'eternal redemption' and removes the real guilt of sin (Heb 9:12-14; 10:14), and Heb 2:17 as propitiation that turns away God's wrath. Hebrews also says Christ was 'offered once to bear the sins of many' (Heb 9:28; Isa 53:12).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"owen\")"
+   }
+  ],
+  "legal_009": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Crucified Christ and the Suffering Servant of Isaiah 53",
+    "source": "Stott on the cross and the atonement, “The Crucified Christ and the Suffering Servant of Isaiah 53”; also Owen, “Mediator of a Better Covenant on Better Promises (Hebrews 8:6, 8:10)”",
+    "note": "Penal-substitution readers note that Jesus ties the covenant's forgiveness to his own blood, 'poured out for many for the forgiveness of sins' (Matt 26:28), echoing the Servant who 'bore the sin of many' (Isa 53:12; so Stott on Isaiah 53). Owen holds the new covenant's forgiveness secured in Christ's blood (Heb 8:12; 9:15).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "death_008": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "Satisfaction for Sin: God Satisfies His Own Holy Love",
+    "source": "Stott on the cross and the atonement, “Satisfaction for Sin: God Satisfies His Own Holy Love”; also Stott, “Redemption: Liberation from Bondage at the Price of Christ's Blood”",
+    "note": "Stott agrees nothing is paid to the devil, who has power but no rightful claim, but holds that the cross satisfies God's own holy love. God both requires and provides the satisfaction, and Christ's blood is the price that frees us from the law's curse by his 'becoming a curse for us' (Gal 3:13; Eph 1:7; Rom 3:25-26).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "method_006": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Two Humanities: Adam and Christ",
+    "source": "Stott on Romans, “The Two Humanities: Adam and Christ”; also Stott, “The Crucified Christ and the Suffering Servant of Isaiah 53”",
+    "note": "Stott holds penal substitution together with the corporate frame this cell says it displaces: Adam and Christ as representative heads (Rom 5:12-19), with Christ bearing our sins in our place. He grounds it in composition-era texts, Isaiah 53 as Jesus and the apostles read it (Isa 53:5-6; 1 Pet 2:24; Gal 3:13).",
+    "pull": "get_theology_context(theme=\"justification_imputation\", author=\"stott\")"
+   }
+  ],
+  "method_007": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "Satisfaction for Sin: God Satisfies His Own Holy Love",
+    "source": "Stott on the cross and the atonement, “Satisfaction for Sin: God Satisfies His Own Holy Love”; also Stott, “The Crucified Christ and the Suffering Servant of Isaiah 53”",
+    "note": "Stott answers from inside the cult as well as outside it. He reads Lev 17:11 as blood shed because a life must be given, with 'without the shedding of blood there is no forgiveness' (Heb 9:22). And the Servant's soul is 'made a guilt offering' as the LORD lays on him 'the iniquity of us all' (Isa 53:6, 10).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "method_008": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Self-Substitution of God: Subject and Object of the Atonement",
+    "source": "Stott on the cross and the atonement, “The Self-Substitution of God: Subject and Object of the Atonement”; also Stott, “Satisfaction for Sin: God Satisfies His Own Holy Love”",
+    "note": "Stott answers that substitution is not one facet beside others but the essence of every biblical image, and not a third-party swap: God substitutes himself, bearing the penalty he requires, and so is 'just' in justifying (2 Cor 5:19, 21; Rom 3:25-26; 8:32). He grounds it inside the cult too: Lev 17:11 with 'without the shedding of blood there is no forgiveness' (Heb 9:22).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ]
+ },
+ "theology": {
+  "synthesis|Substitution and Representation: Two Readings of 'In Our Place'": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "The Self-Substitution of God: Subject and Object of the Atonement",
+    "source": "Stott on the cross and the atonement, “The Self-Substitution of God: Subject and Object of the Atonement”; also Stott, “The Two Humanities: Adam and Christ”",
+    "note": "Stott answers that substitution and representation are not rivals. He expounds the same 'in Adam / in Christ' headship (Rom 5:12-19) and union with Christ, yet holds that the substitute who bears our penalty is God himself in Christ, not a third party standing in while we look on (2 Cor 5:19, 21; Isa 53:6; 1 Pet 2:24).",
+    "pull": "get_theology_context(theme=\"penal_substitution\", author=\"stott\")"
+   }
+  ],
+  "synthesis|The Ransom Saying (Matthew 20:28; Mark 10:45): Liberation at a Price, Not Penalty Borne": [
+   {
+    "reading": "penal substitution",
+    "author": "stott",
+    "title": "Redemption: Liberation from Bondage at the Price of Christ's Blood",
+    "source": "Stott on the cross and the atonement, “Redemption: Liberation from Bondage at the Price of Christ's Blood”; also Stott, “The Crucified Christ and the Suffering Servant of Isaiah 53”",
+    "note": "Stott reads the ransom as the price of Christ's blood that frees us from sin, guilt and the law's condemnation (Mark 10:45; Eph 1:7; Gal 3:13). With Isaiah 53 behind the passion, 'for many' recalls the Servant who 'bore the sin of many,' on whom the LORD laid 'the iniquity of us all' (Isa 53:6, 12).",
+    "pull": "get_theology_context(theme=\"redemption_ransom\", author=\"stott\")"
+   }
+  ]
+ },
+ "exempt_ane": {
+  "relig_001": "Cites Milgrom for the ANE 'feeding the gods' background. Its one atonement-adjacent line (sacrifice is not 'a magical transaction to appease an angry deity') matches Stott's own rejection of pagan appeasement (Stott 334), and it calls sacrifice 'covenant relationship, atonement, and communion'. It makes no non-penal claim.",
+  "relig_004": "Cites Milgrom and Klawans for ritual purity and sacred boundaries. It makes no claim about atonement, how sacrifice works, or forgiveness.",
+  "relig_018": "Klawans and Milgrom on ritual versus moral impurity. It lists punishment among the remedies for moral impurity and makes no claim that sacrifice or Christ's death is non-penal.",
+  "legal_006": "Cites Milgrom (Numbers) for the land-pollution rationale of the cities of refuge. It reads the high priest's death as substitutionary, so it makes no non-penal claim.",
+  "method_005": "Cites Rillera for the inspiration and coherence axiom. It affirms the cult's forgiveness formula (Lev 4:31) with its forward look ('a shadow of the good things to come', Heb 10:1) and points to method_007 without making a non-penal claim of its own."
+ }
+}

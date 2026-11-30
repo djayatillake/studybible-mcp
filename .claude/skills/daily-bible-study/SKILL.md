@@ -139,6 +139,23 @@ then call them (batch independent calls in parallel):
   the study's conclusion, and keep the ANE cells' confidence tiers (well-grounded vs.
   requires connecting texts). Don't present penal substitution as the only or obvious
   reading either.
+
+  **Two balance rules (user, 30 Nov 2026).** These apply in Part One, Part Two and the
+  Part Three appendix alike.
+  1. *Purgation is always balanced.* Wherever the post uses a Milgrom/Rillera point
+     (kipper as purgation, blood that cleanses rather than punishes, hand-leaning as
+     ownership, Yom Kippur in Hebrews as entrance rather than penalty), put Stott's or
+     Owen's penal-substitution reading beside it in the same paragraph or bullet, with
+     its texts (Isa 53:5–6; Rom 3:25–26; 2 Cor 5:21; Gal 3:13). The post must never
+     leave "Christ was not punished for sin" as its conclusion.
+  2. *God's freedom to forgive points to the cross.* Wherever the post says God forgives
+     by his own choice (2 Sam 12:13; Jesus forgiving before the cross; "the cult's
+     ceiling"), say in the same place that this forgiveness looked forward to the cross:
+     God "passed over the sins committed beforehand" and the cross shows his
+     righteousness in doing so (Rom 3:25–26); see also Heb 9:15.
+
+  The ANE and theology tools now print a **Counterweight** note after each such entry
+  (from `src/study_bible_mcp/counterweights.json`). Use it; don't drop it.
 - **Context economy** (see memory): list tools default to a few high-signal results —
   trust the strength ordering, don't pad or crank limits without reason.
 
