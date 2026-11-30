@@ -35,6 +35,7 @@ from urllib.parse import quote_plus
 
 from mcp.types import Tool, ToolAnnotations
 
+from . import counterweights
 from .corpora import CORPORA, LINK_RELATIONS, TIERS, all_periods
 from .database import (
     BOOK_DISPLAY_NAMES,
@@ -1181,6 +1182,7 @@ def format_theology_context(entries: list[dict], themes: list[dict] | None = Non
         return "No theological scholarship found for this query."
 
     lines = []
+    shown = False
     for entry in entries:
         lines.append(f"### {entry.get('title') or entry.get('chapter_or_episode', 'Untitled')}")
 
@@ -1211,7 +1213,17 @@ def format_theology_context(entries: list[dict], themes: list[dict] | None = Non
             lines.append(_truncate(entry["content_detail"], 2000))
             lines.append("")
 
+        paired = counterweights.render(
+            counterweights.for_theology(entry.get("source_author"), entry.get("title"))
+        )
+        lines.extend(paired)
+        shown = shown or bool(paired)
+
         lines.append("---")
+        lines.append("")
+
+    if shown:
+        lines.append(counterweights.REPORT_BOTH)
         lines.append("")
 
     if themes:
@@ -2916,20 +2928,29 @@ def _format_ane_entry_brief(entry: dict, lines: list[str]) -> None:
         lines.append("")
 
 
-def _format_grouped(entries: list[dict], lines: list[str], formatter) -> None:
-    """Group entries by dimension and format each with the given formatter."""
+def _format_grouped(entries: list[dict], lines: list[str], formatter) -> bool:
+    """Group entries by dimension and format each with the given formatter.
+
+    Each entry is followed by its counterweights (see counterweights.py), at every
+    detail level. Returns whether any counterweight was shown.
+    """
     groups: dict[str, list[dict]] = {}
     for entry in entries:
         dim = entry.get("dimension_label", entry.get("dimension", "Unknown"))
         groups.setdefault(dim, []).append(entry)
 
+    shown = False
     for dimension_label, group_entries in groups.items():
         lines.append(f"## {dimension_label}")
         lines.append("")
         for entry in group_entries:
             formatter(entry, lines)
+            paired = counterweights.render(counterweights.for_ane(entry.get("id")))
+            lines.extend(paired)
+            shown = shown or bool(paired)
         lines.append("---")
         lines.append("")
+    return shown
 
 
 def format_ane_context(entries: list[dict], detail_level: str = "standard") -> str:
@@ -2945,13 +2966,14 @@ def format_ane_context(entries: list[dict], detail_level: str = "standard") -> s
 
     lines = []
     has_match_types = any(e.get("match_type") for e in entries)
+    shown = False
 
     if detail_level == "full" or not has_match_types:
         # Full detail for everything, or no match_type info (dimension/period queries)
         formatter = _format_ane_entry_full if detail_level != "brief" else _format_ane_entry_brief
-        _format_grouped(entries, lines, formatter)
+        shown = _format_grouped(entries, lines, formatter)
     elif detail_level == "brief":
-        _format_grouped(entries, lines, _format_ane_entry_brief)
+        shown = _format_grouped(entries, lines, _format_ane_entry_brief)
     else:
         # Standard mode: separate direct from broad with clear headers
         direct = [e for e in entries if e.get("match_type") == "direct"]
@@ -2960,13 +2982,17 @@ def format_ane_context(entries: list[dict], detail_level: str = "standard") -> s
         if direct:
             lines.append("# Directly Relevant to This Passage")
             lines.append("")
-            _format_grouped(direct, lines, _format_ane_entry_full)
+            shown = _format_grouped(direct, lines, _format_ane_entry_full)
 
         if broad:
             lines.append("# General ANE Reading Frame")
             lines.append("*These entries provide broad cultural context for this book. Summaries shown; call with detail_level='full' for complete entries.*")
             lines.append("")
-            _format_grouped(broad, lines, _format_ane_entry_brief)
+            shown = _format_grouped(broad, lines, _format_ane_entry_brief) or shown
+
+    if shown:
+        lines.append(counterweights.REPORT_BOTH)
+        lines.append("")
 
     return "\n".join(lines)
 
