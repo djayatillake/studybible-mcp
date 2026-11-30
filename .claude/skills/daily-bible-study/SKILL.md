@@ -3,7 +3,8 @@ name: daily-bible-study
 description: >-
   Produce the daily "Bible in a Year" study end-to-end: pull the smooth BSB text,
   run the study-bible MCP tools, present the readings, write the post HTML, render
-  the Kokoro voiceover, and create a Substack DRAFT (studybible.substack.com). Use
+  the Kokoro voiceover, and create a Substack DRAFT (studybible.substack.com), then on
+  request attach the voiceover and schedule it. Use
   whenever the user gives the day's passages or says "Day N" / "today's study".
   Runs from the repo root /Users/david/studybible-mcp.
 ---
@@ -30,7 +31,9 @@ This is normally done in **three messages**, not one. Don't skip ahead.
 2. **Questions** — user asks follow-up questions; you answer them in chat. These
    become **Part Two — "Questions We Followed."**
 3. **Publish** — user says they're ready. You assemble the HTML, render the audio,
-   and create the Substack draft for review. User adds the audio + publishes.
+   and create the Substack draft for review. If the user asks, you also attach the
+   voiceover and schedule the post (Step 6), after they confirm the date. Otherwise
+   the user adds the audio and publishes.
 
 You can compress stages if the user asks, but the default is staged.
 
@@ -395,20 +398,67 @@ that is **logged into Substack**. Load the browser tools first:
    Greek/Hebrew glyphs. Screenshot top + middle + bottom to verify.
    (`make_substack_body.py` drops the kicker/h1/banner/first-ornament — those already
    live in the title & subtitle fields — and strips class attributes.)
-7. **Leave it as a DRAFT.** Never click Continue/Publish — the user reviews and publishes.
+7. **Leave it as a draft** unless the user asks you to attach the audio and schedule it
+   (Step 6). Never click **"Send to everyone now"**.
 
 ---
 
-## Step 6 — Audio upload (currently manual)
+## Step 6 — Voiceover and scheduling (when the user asks)
 
-The ~50 MB mp3 exceeds the browser `file_upload` 10 MB cap, so you can't auto-insert
-it. Default: tell the user to add the voiceover themselves (audio/headphones button in
-the toolbar, or *Settings → add a voiceover*) from `podcast/dayN/audio/01_*.mp3`. If
-they want it auto-uploaded, render a <10 MB copy and `file_upload` it to Substack's
-audio `<input type=file>`:
+The user can ask you to attach the audio and schedule the post. If they don't, tell them
+the draft is ready for them to add the voiceover and publish (added 30 Nov 2026, Day 199).
+
+### 6a. Attach the voiceover
+The posts carry the mp3 as a **voiceover** (the post's narration, the
+`draft_voiceover_upload_id` field), not as an audio block in the body. The browser
+`file_upload` tool takes at most 10 MB, and the full mp3 is ~45–60 MB, so upload a mono
+copy. Pick the bitrate by length: 32k up to ~40 min, 24k up to ~50 min, 20k up to ~65 min.
 ```bash
-ffmpeg -y -i podcast/dayN/audio/01_*.mp3 -ac 1 -b:a 24k podcast/dayN/audio/voiceover_small.mp3
+ffmpeg -y -loglevel error -i podcast/dayN/audio/01_*.mp3 -ac 1 -b:a 32k podcast/dayN/audio/voiceover_small.mp3
+ls -l podcast/dayN/audio/voiceover_small.mp3   # must be under 10,000,000 bytes
 ```
+Tell the user the copy is lower quality than the full file. To use the full file they
+replace it by hand. Clicking the upload area opens a macOS file picker, and neither the
+Chrome tools nor computer use can operate it (Chrome is read-only under computer use).
+1. In the editor, click the toolbar's headphones button (**Insert audio**). The
+   **Add audio** panel opens at the bottom right.
+2. Turn on **"This is my narration of the post"** (`find` the switch, click its ref).
+3. `find` the panel's file input ("Upload file"). Call `file_upload` with that ref and
+   the absolute path of `voiceover_small.mp3`. Never click the input itself.
+4. Wait about 20 s. The panel shows "Processing media…", then a player with the duration.
+5. Click **Insert**. Then confirm the upload id is set, using the post id from the
+   editor URL (`/publish/post/<id>`):
+   ```js
+   const d = await (await fetch('/api/v1/drafts/<id>')).json(); d.draft_voiceover_upload_id
+   ```
+
+### 6b. Schedule the post
+Every post is scheduled for **its own date at 17:00 GMT** (5 pm London). That date
+comes from the Day 8 = 6 June 2026 anchor.
+1. **Check the queue first** from any Substack tab, and look for doubled or missing dates
+   (on 30 Nov 2026 Day 189 sat on Day 190's date):
+   ```js
+   const j = await (await fetch('/api/v1/post_management/scheduled?offset=0&limit=25&order_by=trigger_at&order_direction=desc')).json();
+   j.posts.map(p => `${(p.draft_title||'').slice(0,7)} ${p.trigger_at}`)
+   ```
+2. **Ask the user to confirm the exact date and time** ("Schedule Day N for Monday 14
+   December at 17:00 GMT?") and wait for their yes in chat. Each scheduling needs its own
+   yes. An earlier approval doesn't cover the next post.
+3. Click **Continue** (top right). On the Publish screen leave Audience = Everyone and
+   "Send via email and the Substack app" ticked. Tick **"Schedule time to email and
+   publish"**.
+4. Click the day part of the date field. Type the date as `DDMMYYYY`, then the time as
+   `HHMM`, for example `14122026` then `1700`. The field is UK format, time zone GMT.
+   Check the value before sending:
+   ```js
+   document.querySelector('input[type=datetime-local]').value   // "2026-12-14T17:00"
+   ```
+5. The button now reads **"Send to everyone in N days"**. Click it, then re-run the
+   queue check to confirm the new `trigger_at`.
+
+**To move a post that is already scheduled:** open `/publish/post/<id>` → **Continue** →
+**Un-schedule Email**, which returns it to draft and keeps the voiceover. Then follow 6b
+steps 3–5 with the new date.
 
 ---
 
@@ -470,7 +520,9 @@ domain); credit BDB/LSJ/Strong's, Tyndale, TSK, Weinfeld/Nuzi (ANE), Heiser
   quotations in other translations' wording).
 - Substack: no API; needs a logged-in Chrome (**user signs in — you can't**); each
   `publish/post` navigation makes a new draft; body via clipboard-`text/html` + Cmd+V;
-  50 MB audio > 10 MB upload cap → audio stays manual.
+  the full mp3 is over the 10 MB `file_upload` cap, so attach a mono copy as the
+  voiceover (Step 6a). Schedule only after the user confirms the date, and never use
+  "Send to everyone now" (Step 6b).
 - **Getting ahead (common):** derive **Day N from `(highest existing podcast/dayN) + 1`**
   and the date from the **Day 8 = Sat 6 Jun 2026** anchor — never from the environment's
   "today." Confirm N with the user.
@@ -480,7 +532,8 @@ domain); credit BDB/LSJ/Strong's, Tyndale, TSK, Weinfeld/Nuzi (ANE), Heiser
   Write "already exists" rejection = something's there → inspect, don't clear. (See
   `feedback_no_rm_podcast_dirs.md`.)
 - A very long study trips Substack's *"Near email length limit"* banner — informational
-  only (affects the emailed copy, not the web post); leave as draft regardless.
+  only (affects the emailed copy, not the web post). It doesn't block saving or
+  scheduling.
 
 ## Files in this skill
 - `scripts/pull_bsb.py` — smooth BSB for passages from `bsb_verses`.
