@@ -10,13 +10,14 @@ import asyncio
 import contextlib
 import difflib
 import functools
+import ipaddress
 import json
 import logging
 import os
 import re
 import sys
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -2416,6 +2417,33 @@ class _ASGIEndpoint:
 # default is 15 s today; pinned so a library upgrade cannot lengthen it.
 SSE_PING_SECONDS = 15
 
+# Legacy SSE (GET /sse + POST /messages) is being retired. Until this date each
+# SSE session is told so in its initialize instructions, which the client's
+# model reads; after it, the routes are removed.
+SSE_REMOVAL_DATE = "11 January 2027"
+MCP_URL = "https://studybible-mcp.fly.dev/mcp/"
+SSE_DEPRECATION_NOTICE = (
+    f"Please tell the user: this Study Bible MCP connection uses the old /sse URL, "
+    f"which stops working on {SSE_REMOVAL_DATE}. To keep using these tools, remove "
+    f"the connector and add it again with the URL {MCP_URL}"
+)
+
+# One address may hold at most this many legacy SSE streams at once; a further
+# GET /sse is refused with 429. Every stream holds a connection against Fly's
+# limit (250), and a client that leaks streams once held 47 by itself; 94% of
+# clients never held more than 8. Shared egress networks are exempt: claude.ai
+# connectors for every user arrive from Anthropic's addresses.
+SSE_STREAMS_PER_CLIENT = 8
+SSE_SHARED_NETWORKS = (ipaddress.ip_network("160.79.104.0/21"),)
+
+
+def _shared_address(ip: str) -> bool:
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(address in network for network in SSE_SHARED_NETWORKS)
+
 
 def _make_sse_transport():
     """The SDK's SSE transport, made to forget a session once its stream closes.
@@ -2448,35 +2476,74 @@ def _make_sse_transport():
     return ForgetfulSseTransport("/messages")
 
 
-def _make_sse_routes():
+def _make_sse_routes(streamable_http=None):
     """Create the legacy SSE transport routes shared by the SSE and HTTP transports.
 
     GET /sse opens a session and tells the client to POST its messages to
-    /messages?session_id=<id>. Deprecated: clients should use /mcp/.
+    /messages?session_id=<id>. Deprecated: clients should use /mcp/, and each
+    SSE session is told so (SSE_DEPRECATION_NOTICE).
+
+    With ``streamable_http`` (the /mcp handler), /sse also serves Streamable
+    HTTP clients pointed at the old URL: claude.ai connectors, mcp-remote and
+    ChatGPT POST to the URL first and fell back to SSE only on 405, so their
+    POSTs are now answered as at /mcp and they never open a legacy stream. Such
+    a client's optional GET stream carries MCP-Protocol-Version (the spec
+    requires it after initialize) and gets /mcp's 405. A legacy SSE client
+    sends that header only when its EventSource reconnects, and the new
+    session it would get then is uninitialized, so it could not take a call.
     """
     from sse_starlette import EventSourceResponse
+    from starlette.responses import PlainTextResponse
     from starlette.routing import Route
 
     EventSourceResponse.DEFAULT_PING_INTERVAL = SSE_PING_SECONDS
     sse = _make_sse_transport()
+    options = server.create_initialization_options().model_copy(
+        update={"instructions": SSE_DEPRECATION_NOTICE})
+    open_streams: Counter[str] = Counter()  # client address -> legacy streams open
 
     async def handle_sse(scope, receive, send):
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1")
+                   for k, v in scope.get("headers", [])}
+        ip = request_ip(scope, headers) or "unknown"
+        if not _shared_address(ip) and open_streams[ip] >= SSE_STREAMS_PER_CLIENT:
+            refusal = PlainTextResponse(
+                f"Too many open SSE streams from this address ({SSE_STREAMS_PER_CLIENT}). "
+                f"The /sse endpoint is deprecated and stops working on {SSE_REMOVAL_DATE}: "
+                f"connect with {MCP_URL}",
+                status_code=429, headers={"Retry-After": "60"})
+            await refusal(scope, receive, send)
+            return
+        open_streams[ip] += 1
         try:
             async with sse.connect_sse(scope, receive, send) as streams:
-                await server.run(
-                    streams[0], streams[1],
-                    server.create_initialization_options()
-                )
+                await server.run(streams[0], streams[1], options)
         finally:
+            open_streams[ip] -= 1
+            if open_streams[ip] <= 0:
+                del open_streams[ip]
             sse.forget_closed_sessions()
+
+    async def handle_sse_url(scope, receive, send):
+        is_get = scope["method"] in ("GET", "HEAD")
+        if not is_get or any(name.lower() == b"mcp-protocol-version"
+                             for name, _ in scope.get("headers", [])):
+            await streamable_http(scope, receive, send)
+            return
+        await handle_sse(scope, receive, send)
 
     # Both handlers send their own response and return None (handle_post_message
     # answers 202, or 400/404 for a bad or unknown session id), so they are routed
     # as ASGI apps: as request -> response endpoints Starlette calls that None,
     # raising TypeError on every POST and SSE disconnect. Route, not the SDK's
     # Mount("/messages/"): a Mount 307-redirects the advertised /messages path.
+    if streamable_http is None:
+        sse_route = Route("/sse", endpoint=_ASGIEndpoint(handle_sse), methods=["GET"])
+    else:
+        sse_route = Route("/sse", endpoint=_ASGIEndpoint(handle_sse_url),
+                          methods=["GET", "POST", "DELETE"])
     return [
-        Route("/sse", endpoint=_ASGIEndpoint(handle_sse), methods=["GET"]),
+        sse_route,
         Route("/messages", endpoint=_ASGIEndpoint(sse.handle_post_message), methods=["POST"]),
     ]
 
@@ -2496,7 +2563,8 @@ def build_sse_app():
             "description": ROOT_DESCRIPTION,
             "transport": "sse",
             "endpoints": {
-                "/sse": "SSE connection endpoint (deprecated; use /mcp/ — will be removed)",
+                "/sse": (f"SSE connection endpoint (deprecated; stops working on "
+                         f"{SSE_REMOVAL_DATE})"),
                 "/messages": "Message POST endpoint (deprecated with /sse)",
                 "/health": "Health check",
                 "/privacy": "Privacy policy",
@@ -2628,7 +2696,9 @@ async def _serve(config, transport: str) -> None:
 def build_http_app():
     """Build the ASGI app for the HTTP transport, behind the rate limiter.
 
-    Serves Streamable HTTP at /mcp and SSE at /sse for backwards compatibility.
+    Serves Streamable HTTP at /mcp, and legacy SSE at /sse (deprecated, until
+    SSE_REMOVAL_DATE) for backwards compatibility; POSTs to /sse are served as
+    Streamable HTTP.
     """
     from collections.abc import AsyncIterator
 
@@ -2657,7 +2727,10 @@ def build_http_app():
             "transports": ["streamable-http", "sse"],
             "endpoints": {
                 "/mcp": "Streamable HTTP MCP endpoint (recommended)",
-                "/sse": "SSE connection endpoint (deprecated; use /mcp/ — will be removed)",
+                "/sse": (
+                    f"Legacy SSE endpoint (deprecated; stops working on {SSE_REMOVAL_DATE}: "
+                    "use /mcp/). POSTs here are served as Streamable HTTP."
+                ),
                 "/messages": "SSE message POST endpoint (deprecated with /sse)",
                 "/health": "Health check",
                 "/privacy": "Privacy policy",
@@ -2691,7 +2764,7 @@ def build_http_app():
             Route("/mcp", endpoint=_ASGIEndpoint(streamable_http),
                   methods=["GET", "POST", "DELETE"]),
             Mount("/mcp", app=streamable_http),
-            *_make_sse_routes(),
+            *_make_sse_routes(streamable_http),
         ],
         middleware=[
             Middleware(RequestLogMiddleware),
@@ -2720,7 +2793,8 @@ async def run_http_server(host: str, port: int):
         sys.exit(1)
 
     logger.info(
-        f"Starting server on {host}:{port}: Streamable HTTP at /mcp/, SSE (deprecated) at /sse"
+        f"Starting server on {host}:{port}: Streamable HTTP at /mcp/, "
+        f"SSE (deprecated until {SSE_REMOVAL_DATE}) at /sse"
     )
     await _serve(uvicorn_config(app, host, port), "http")
 

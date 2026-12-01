@@ -356,7 +356,8 @@ class RequestLogMiddleware:
     - /health and /static/ are not logged (health checks every 30 s; the
       rate limiter already counts icon requests).
     - GET /sse logs ``sse: open sid=...`` once the stream names its session
-      and ``sse: close sid=...`` (duration, POSTs taken) when it ends.
+      and ``sse: close sid=...`` (duration, POSTs taken) when it ends. A POST
+      to /sse is Streamable HTTP and logs an ordinary ``http:`` line.
     - POST /messages is logged only when refused: a POST to an unknown
       session logs ``sse: stale sid=...`` the first time per session id, then
       at most one count per 10 minutes, so a stale poller cannot flood the log.
@@ -404,7 +405,8 @@ class RequestLogMiddleware:
             nonlocal status, stream_id
             if message["type"] == "http.response.start":
                 status = message["status"]
-            elif path == "/sse" and stream_id is None and message["type"] == "http.response.body":
+            elif (path == "/sse" and method == "GET" and stream_id is None
+                  and message["type"] == "http.response.body"):
                 found = _SESSION_ID.search(message.get("body", b""))
                 if found:
                     stream_id = found.group(1).decode()

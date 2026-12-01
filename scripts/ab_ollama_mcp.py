@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["mcp>=1.2,<2", "ollama>=0.4"]
+# dependencies = ["mcp>=1.26,<2", "ollama>=0.4"]
 # ///
 """
 A/B harness: drive the study-bible MCP from two local Ollama models and
@@ -11,7 +11,8 @@ Usage:
   uv run scripts/ab_ollama_mcp.py "<query>" model_a model_b
   uv run scripts/ab_ollama_mcp.py            # uses defaults below
 
-The MCP server is the remote SSE endpoint the repo already uses.
+The MCP server is the remote Streamable HTTP endpoint (/mcp/); set MCP_URL to
+use another, e.g. MCP_URL=http://localhost:8080/mcp/ for a local server.
 """
 import asyncio
 import contextlib
@@ -22,9 +23,9 @@ import time
 
 import ollama
 from mcp import ClientSession
-from mcp.client.sse import sse_client
+from mcp.client.streamable_http import streamable_http_client
 
-SSE_URL = os.environ.get("SSE_URL", "https://studybible-mcp.fly.dev/sse")
+MCP_URL = os.environ.get("MCP_URL", "https://studybible-mcp.fly.dev/mcp/")
 
 DEFAULT_QUERY = (
     "Study Psalm 14:1. First look up the verse text, then do a word study on the "
@@ -156,7 +157,7 @@ def print_report(query, valid_tool_names, results):
 async def main():
     query = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_QUERY
     models = sys.argv[2:] if len(sys.argv) > 2 else DEFAULT_MODELS
-    async with sse_client(SSE_URL) as (read, write):
+    async with streamable_http_client(MCP_URL) as (read, write, _):
         async with ClientSession(read, write) as session:
             await session.initialize()
             tools = (await session.list_tools()).tools
