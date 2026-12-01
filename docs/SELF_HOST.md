@@ -80,7 +80,7 @@ This guide covers running your own instance of the Study Bible MCP server.
    python -m study_bible_mcp.server --transport stdio
    ```
 
-   For network access (Streamable HTTP at `/mcp/`, with the deprecated legacy SSE transport at `/sse`):
+   For network access (Streamable HTTP at `/mcp/`, with the deprecated legacy SSE transport at `/sse` until 11 January 2027):
    ```bash
    python -m study_bible_mcp.server --transport http --port 8080
    ```
@@ -212,7 +212,7 @@ https://your-studybible-mcp.fly.dev/mcp/
 |----------|-------------|---------|
 | `STUDY_BIBLE_DB` | Path to SQLite database | Auto-detected |
 | `PORT` | Server port for HTTP/SSE transports | `8080` |
-| `TRANSPORT` | Transport mode (`stdio`, `sse`, or `http`) | `stdio` |
+| `TRANSPORT` | Transport mode (`stdio`, `http`, or the deprecated SSE-only `sse`, which goes with `/sse` on 11 January 2027) | `stdio` |
 | `STUDY_BIBLE_DB_READERS` | Read-only database connections that tool calls run on in parallel (`0`: one shared connection) | `4` |
 | `STUDY_BIBLE_LOG_DIR` | Directory for the HTTP server's rotating `server.log` (empty: console only) | `logs/` beside the database |
 | `STUDY_BIBLE_LOG_KEY` | Key for the daily client hash in log lines | random, kept in `<log dir>/.client-key` |
@@ -264,13 +264,19 @@ resuming). Clients appear as a network prefix plus a daily keyed hash
 (`203.0.113.*~3fa1c2`), never a full IP address.
 
 Count legacy SSE use on one day, in a `fly ssh console` shell (distinct
-clients that opened a stream, SSE sessions opened, and distinct stale session
-ids):
+clients that opened a stream, SSE sessions opened, distinct stale session ids,
+Streamable HTTP POSTs to the old `/sse` URL, and streams refused because one
+address already held `SSE_STREAMS_PER_CLIENT`):
 ```bash
 cat /data/logs/server.log* | grep '^2026-10-15' | grep ' sse: open ' | grep -o 'client=[^ ]*' | sort -u | wc -l
 cat /data/logs/server.log* | grep '^2026-10-15' | grep -c ' sse: open '
 cat /data/logs/server.log* | grep '^2026-10-15' | grep ' sse: stale ' | grep -o 'sid=[0-9a-f]*' | sort -u | wc -l
+cat /data/logs/server.log* | grep '^2026-10-15' | grep -c ' http: POST /sse '
+cat /data/logs/server.log* | grep '^2026-10-15' | grep -c ' http: GET /sse 429 '
 ```
+Each SSE session is told in its initialize instructions that `/sse` stops
+working on 11 January 2027 (`SSE_REMOVAL_DATE` in `server.py`); claude.ai's
+addresses (160.79.104.0/21) are exempt from the per-address stream cap.
 
 Check status:
 ```bash

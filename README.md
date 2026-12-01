@@ -78,7 +78,7 @@ Config file locations:
 | Endpoint | Transport | Status |
 |----------|-----------|--------|
 | `https://studybible-mcp.fly.dev/mcp/` | Streamable HTTP (stateless; `/mcp` without the slash works too) | **Recommended** |
-| `https://studybible-mcp.fly.dev/sse` (+ `/messages`) | Legacy HTTP+SSE | **Deprecated**: still served for existing connectors, but will be removed. Re-add the connector with the `/mcp/` URL. |
+| `https://studybible-mcp.fly.dev/sse` (+ `/messages`) | Legacy HTTP+SSE | **Deprecated**: stops working on **11 January 2027**. Re-add the connector with the `/mcp/` URL. Clients that POST to `/sse` (claude.ai connectors, `mcp-remote`) are already served Streamable HTTP there. |
 | `studybible-mcp --transport stdio` | stdio (local) | Supported |
 
 ---

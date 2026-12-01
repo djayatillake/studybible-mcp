@@ -7,6 +7,7 @@ second) and every SSE disconnect logged a TypeError traceback.
 """
 
 import asyncio
+import json
 import re
 import uuid
 
@@ -137,6 +138,7 @@ class _SseStream:
 
     def __init__(self, app, headers=()):
         self.app = app
+        self.status: int | None = None
         self.chunks: list[str] = []
         self._new_chunk = anyio.Event()
         self._gone = anyio.Event()
@@ -153,6 +155,8 @@ class _SseStream:
         return {"type": "http.disconnect"}
 
     async def send(self, message):
+        if message["type"] == "http.response.start":
+            self.status = message["status"]
         if message["type"] == "http.response.body" and message.get("body"):
             self.chunks.append(message["body"].decode())
             self._new_chunk.set()
@@ -273,3 +277,98 @@ async def test_mcp_refuses_get_streams_so_idle_clients_hold_no_connection():
             response = await client.get(path, headers={"accept": "text/event-stream"})
             assert response.status_code == 405, path
             assert response.headers["allow"] == "POST, DELETE"
+
+
+# --- Retiring /sse: Streamable HTTP at the old URL, notice, stream cap ---------
+
+STREAMABLE = {"accept": "application/json, text/event-stream"}
+
+
+async def test_post_to_sse_is_served_as_streamable_http(caplog):
+    """claude.ai, mcp-remote and ChatGPT POST to the URL first and used to fall
+    back to a legacy stream on 405; now they get Streamable HTTP, as at /mcp."""
+    caplog.set_level("INFO")
+    app = server.build_http_app()
+    async with app.app.router.lifespan_context(app.app), _client(app) as client:
+        response = await client.post("/sse", json=INITIALIZE, headers=STREAMABLE)
+        mcp = await client.post("/mcp/", json=INITIALIZE, headers=STREAMABLE)
+
+    assert response.status_code == 200
+    assert response.text == mcp.text
+    assert '"serverInfo"' in response.text
+    assert server.SSE_REMOVAL_DATE not in response.text  # no notice: nothing to re-add
+    assert not [r for r in caplog.records if r.name == "sse"]
+    assert any(r.name == "http" and r.getMessage().startswith("POST /sse 200 ")
+               for r in caplog.records)
+
+
+async def test_a_streamable_clients_get_stream_on_sse_is_refused_like_mcp():
+    app = server.build_http_app()
+    headers = {"accept": "text/event-stream", "mcp-protocol-version": LATEST_PROTOCOL_VERSION}
+    async with app.app.router.lifespan_context(app.app), _client(app) as client:
+        response = await client.get("/sse", headers=headers)
+    assert response.status_code == 405
+    assert response.headers["allow"] == "POST, DELETE"
+
+
+async def test_the_sse_only_transport_still_takes_no_post_at_sse():
+    async with _client(server.build_sse_app()) as client:
+        response = await client.post("/sse", json=INITIALIZE, headers=STREAMABLE)
+    assert response.status_code == 405
+
+
+@pytest.mark.parametrize("build_app", [server.build_http_app, server.build_sse_app])
+async def test_an_sse_session_is_told_when_the_endpoint_stops_working(build_app):
+    app = build_app()
+    stream = _SseStream(app)
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(stream.run)
+        endpoint = (await stream.wait_for(r"event: endpoint\r?\ndata: (\S+)")).group(1)
+        async with _client(app) as client:
+            assert (await client.post(endpoint, json=INITIALIZE)).status_code == 202
+        data = (await stream.wait_for(r"event: message\r?\ndata: (.*\"serverInfo\".*)")).group(1)
+        stream.hang_up()
+
+    instructions = json.loads(data)["result"]["instructions"]
+    assert instructions == server.SSE_DEPRECATION_NOTICE
+    assert server.SSE_REMOVAL_DATE in instructions and server.MCP_URL in instructions
+
+
+async def test_one_address_may_hold_only_so_many_sse_streams(monkeypatch):
+    monkeypatch.setattr(server, "SSE_STREAMS_PER_CLIENT", 2)
+    app = server.build_http_app()
+
+    def stream_from(ip):
+        return _SseStream(app, headers=[(b"fly-client-ip", ip.encode())])
+
+    async with anyio.create_task_group() as tasks:
+        held = [stream_from("203.0.113.5") for _ in range(2)]
+        for stream in held:
+            tasks.start_soon(stream.run)
+            await stream.wait_for(r"event: endpoint")
+
+        refused = stream_from("203.0.113.5")
+        with anyio.fail_after(5):
+            await refused.run()  # answers at once instead of streaming
+        assert refused.status == 429
+        assert server.MCP_URL in "".join(refused.chunks)
+
+        # Another address, and the shared claude.ai network, are not affected.
+        others = [stream_from("203.0.113.6")] + [stream_from("160.79.106.20") for _ in range(3)]
+        for stream in others:
+            tasks.start_soon(stream.run)
+            await stream.wait_for(r"event: endpoint")
+            assert stream.status == 200
+
+        # Hanging up frees a place (once the server has seen the disconnect).
+        held[0].hang_up()
+        with anyio.fail_after(5):
+            while True:
+                again = stream_from("203.0.113.5")
+                tasks.start_soon(again.run)
+                await again.wait_for(r"event: endpoint|Too many open SSE streams")
+                if again.status == 200:
+                    break
+                await anyio.sleep(0.02)
+        for stream in [held[1], *others, again]:
+            stream.hang_up()

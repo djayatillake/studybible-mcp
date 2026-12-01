@@ -11,15 +11,18 @@ Get Bible study tools with Greek/Hebrew lexicons in Claude Desktop in under 30 s
 3. Click **Add Custom Connector**
 4. Paste this URL:
    ```
-   https://studybible-mcp.fly.dev/sse
+   https://studybible-mcp.fly.dev/mcp/
    ```
 5. **Restart Claude Desktop** (quit completely and reopen)
 6. Look for the tools icon in the chat - you're ready!
 
+> **Added it with the old `/sse` URL?** That endpoint stops working on
+> **11 January 2027**. Remove the connector and add it again with the URL above.
+
 ### Claude Code
 
 ```bash
-claude mcp add study-bible https://studybible-mcp.fly.dev/sse
+claude mcp add --transport http study-bible https://studybible-mcp.fly.dev/mcp/
 ```
 
 ### Manual Config (Alternative)
@@ -31,7 +34,7 @@ If you prefer editing JSON config files, add this to your Claude Desktop config:
   "mcpServers": {
     "study-bible": {
       "command": "npx",
-      "args": ["-y", "mcp-remote", "https://studybible-mcp.fly.dev/sse"]
+      "args": ["-y", "mcp-remote", "https://studybible-mcp.fly.dev/mcp/"]
     }
   }
 }
