@@ -366,10 +366,16 @@ bash "$SKILL_DIR/scripts/make_audio.sh" \
 This script: builds the raw JSON **directly** (preserving `<sup>`/glyph tags — it does
 **not** use the lossy `html_to_raw.py`, which would read verse numbers aloud) →
 `clean.py` → **validates 0 glyphs / 0 Strong's** → `build.py` → deletes the intermediate
-`.wav`. Render takes ~7–9 min (Day 130: a 58-min episode in ~7 min); **run it in the
-background** and keep working on the draft. Output: `podcast/dayN/audio/01_*.mp3`
-(~50–70 MB) only. The ~120 MB `.wav` is never kept (user, 2 Oct 2026); the script removes
-it once a non-empty mp3 sits beside it, and keeps it only if the mp3 is missing.
+`.wav` → writes the voiceover copy for Step 6a. Render takes ~7–9 min (Day 130: a 58-min
+episode in ~7 min); **run it in the background** and keep working on the draft. Output:
+`podcast/dayN/audio/01_*.mp3` (the full-quality mp3, mono 24 kHz at 160k, ~45–70 MB) and
+`podcast/dayN/audio/voiceover_small.mp3` (under 10 MB). The ~120 MB `.wav` is never kept
+(user, 2 Oct 2026); the script removes it once a non-empty mp3 sits beside it, and keeps
+it only if the mp3 is missing.
+
+Almost all of the render time is Kokoro's synthesis. Encoding the mp3 takes ~6 s at any
+bitrate, so a lower-quality render would save no time (checked Day 202). The full file
+is kept as the master; only the small copy is uploaded.
 
 The script exports `LC_ALL=en_US.UTF-8` itself (added 23 Sep 2026). With `LANG` unset,
 as in the desktop app's shell, BSD `grep` matched the glyph ranges byte by byte and
@@ -428,11 +434,13 @@ the draft is ready for them to add the voiceover and publish (added 30 Nov 2026,
 ### 6a. Attach the voiceover
 The posts carry the mp3 as a **voiceover** (the post's narration, the
 `draft_voiceover_upload_id` field), not as an audio block in the body. The browser
-`file_upload` tool takes at most 10 MB, and the full mp3 is ~45–60 MB, so upload a mono
-copy. Pick the bitrate by length: 32k up to ~40 min, 24k up to ~50 min, 20k up to ~65 min.
+`file_upload` tool takes at most 10 MB, and the full mp3 is ~45–60 MB, so upload the mono
+copy `make_audio.sh` wrote: `podcast/dayN/audio/voiceover_small.mp3`. It picks the
+highest bitrate that keeps the file under 10 MB (32k fits ~41 min, 24k ~55 min, 20k ~66
+min, 16k ~83 min). If the file is missing (a day built before 3 Dec 2026, or the build
+printed a WARN), make it:
 ```bash
-ffmpeg -y -loglevel error -i podcast/dayN/audio/01_*.mp3 -ac 1 -b:a 32k podcast/dayN/audio/voiceover_small.mp3
-ls -l podcast/dayN/audio/voiceover_small.mp3   # must be under 10,000,000 bytes
+bash "$SKILL_DIR/scripts/make_voiceover_copy.sh" podcast/dayN
 ```
 Tell the user the copy is lower quality than the full file. To use the full file they
 replace it by hand. Clicking the upload area opens a macOS file picker, and neither the
@@ -554,7 +562,8 @@ domain); credit BDB/LSJ/Strong's, Tyndale, TSK, Weinfeld/Nuzi (ANE), Heiser
 
 ## Files in this skill
 - `scripts/pull_bsb.py` — smooth BSB for passages from `bsb_verses`.
-- `scripts/make_audio.sh` — raw-json → clean → validate → build (the audio pipeline).
+- `scripts/make_audio.sh` — raw-json → clean → validate → build → voiceover copy (the audio pipeline).
+- `scripts/make_voiceover_copy.sh` — the mono voiceover copy under 10 MB for Step 6a.
 - `scripts/make_audio_input.py` — direct raw-JSON adapter (preserves `<sup>`/glyphs).
 - `scripts/make_substack_body.py` — paste-ready body (drops title/subtitle dupes).
 - `scripts/clip_html.sh` — load an HTML file onto the macOS clipboard as `text/html`.

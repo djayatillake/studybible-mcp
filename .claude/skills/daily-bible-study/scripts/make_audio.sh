@@ -57,6 +57,11 @@ for w in "$WORK"/audio/*.wav; do
   if [ -s "$m" ]; then rm -- "$w" && echo "removed $w"; else echo "kept $w (no mp3 alongside)"; fi
 done
 
+echo "== voiceover copy (mono, under 10 MB, for Step 6a) =="
+# A failure here leaves the full mp3 in place, so warn rather than fail the build.
+bash "$SKILL_DIR/scripts/make_voiceover_copy.sh" "$WORK" \
+  || echo "WARN: no voiceover copy made; see the error above" >&2
+
 echo "== artifacts =="
 ls -la "$WORK"/audio/
 for f in "$WORK"/audio/*.mp3; do
