@@ -140,7 +140,29 @@ async def test_word_study_by_word_uses_the_language_argument(db):
     assert "## Example Passages" not in hebrew  # no verse carries H0157
 
 
-@pytest.mark.parametrize("arguments", [{"strongs": "G9999"}, {"word": "zzzz"}])
+@pytest.mark.parametrize("word", ["H5036", "h5036", " H05036 ", "H5036a"])
+async def test_word_study_treats_a_strongs_number_word_as_strongs(db, word):
+    # Before: 'H5036' was fuzzy-searched in the Greek lexicon and found the
+    # numeral χ (G9689, "600"), whose definition mentions it.
+    output = await call("word_study", word=word)
+    assert output.startswith("## H5036 - נָבָל")
+
+
+async def test_word_study_matches_a_pointed_hebrew_word_with_cantillation(db):
+    # As copied from lookup_verse (Ps 14:1), with a munah accent. Before: the
+    # harp נֵבֶל (H5035), which shares the letters and is used more often.
+    for language in ("hebrew", None, "greek"):
+        arguments = {"word": "נָבָ֣ל"} | ({"language": language} if language else {})
+        output = await call("word_study", **arguments)
+        assert output.startswith("## H5036 - נָבָל"), language
+
+
+async def test_word_study_infers_the_language_from_the_script(db):
+    assert (await call("word_study", word="אָהַב")).startswith("## H0157 - אָהַב")
+    assert (await call("word_study", word="ἀγάπη", language="hebrew")).startswith("## G0026 - ἀγάπη")
+
+
+@pytest.mark.parametrize("arguments", [{"strongs": "G9999"}, {"word": "zzzz"}, {"word": "H9999"}])
 async def test_word_study_without_a_match(db, arguments):
     assert await call("word_study", **arguments) == "No entry found for the given word/Strong's number."
 

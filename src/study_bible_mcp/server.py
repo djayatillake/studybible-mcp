@@ -315,15 +315,34 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
 WORD_STUDY_EXAMPLES = 4
 
 
+# A Strong's number given as the word ('H5036', 'g26', 'H0430G') is looked up
+# directly, never fuzzy-searched as text.
+_STRONGS_WORD = re.compile(r"[HG]\d{1,5}[A-Z]?", re.IGNORECASE)
+_HEBREW_SCRIPT = re.compile("[\u0590-\u05FF\uFB1D-\uFB4F]")
+_GREEK_SCRIPT = re.compile("[\u0370-\u03FF\u1F00-\u1FFF]")
+
+
+def _word_language(word: str, language: str | None) -> str:
+    """The language to search a word in: its script's, else the one asked for (default Greek)."""
+    if _HEBREW_SCRIPT.search(word):
+        return "hebrew"
+    if _GREEK_SCRIPT.search(word):
+        return "greek"
+    return language or "greek"
+
+
 async def handle_word_study(args: dict[str, Any]) -> list[TextContent]:
     """Handle word_study tool - deep dive into a Greek or Hebrew word."""
     strongs = args.get("strongs")
-    word = args.get("word")
-    language = args.get("language", "greek")
+    word = (args.get("word") or "").strip()
+
+    if not strongs and _STRONGS_WORD.fullmatch(word):
+        strongs = word
 
     if strongs:
         entry = await db.get_lexicon_entry(strongs)
     elif word:
+        language = _word_language(word, args.get("language"))
         entries = await db.search_lexicon(word, language=language, limit=1)
         entry = entries[0] if entries else None
     else:
