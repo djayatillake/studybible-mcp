@@ -21,7 +21,7 @@ from typing import Any
 
 import aiosqlite
 
-from .lexicon_search import LexiconIndex, english_stem
+from .lexicon_search import LexiconIndex, english_stem, strip_cantillation
 from .morphology import morphology_lookups
 from .parsers.biblical_versions import (
     BRENTON_GREEK_SOURCE_URL,
@@ -911,31 +911,37 @@ class StudyBibleDB:
     ) -> list[dict]:
         """Search lexicon by transliteration, gloss, word, or definition.
 
-        Results are ranked in tiers, then by usage (most frequent first):
+        Hebrew cantillation in the query (as copied from verse text) is
+        ignored. Results are ranked in tiers, then by usage (most frequent
+        first):
 
-        0. the query is the entry's transliteration or word, whatever the
+        0. a pointed or accented query is the entry's word, points included
+           ('נָבָ֣ל' = נָבָל foolish, not נֵ֫בֶל harp), common words before
+           proper names;
+        1. the query is the entry's transliteration or word, whatever the
            spelling ('agape' = agapē, 'hesed' = checed/che.sed), unless the
            query is itself an English gloss ('man', 'son', 'law'), so English
            searches are not led by a look-alike transliteration;
-        1. the brief definition has the query as a word, or a form of it
+        2. the brief definition has the query as a word, or a form of it
            ('love' in 'to love', 'lover', 'beloved'; not 'sin' in 'since');
            or, for a transliteration or original-word query, the entry's
            transliteration or word contains it;
-        2. the brief definition contains the query's stem ('propitiation' ->
+        3. the brief definition contains the query's stem ('propitiation' ->
            'to propitiate', 'righteousness' -> 'righteous'), or the lead
            sense of the full definition has the query as a word (BDB's
            'direction, instruction, law' for torah);
-        3. the brief definition, lead sense, word or transliteration contains
+        4. the brief definition, lead sense, word or transliteration contains
            the query some other way ('sin' in 'since', 'law' in
            'daughter-in-law'), or an English query folds to the entry's
            transliteration ('son' and tso'n);
-        4. the query appears only further into a full definition.
+        5. the query appears only further into a full definition.
         """
-        query = query.strip()
+        query = unicodedata.normalize("NFC", strip_cantillation(query)).strip()
         if not query:
             return []
         language = language.lower() if language else None
         index = await self.lexicon_index()
+        pointed = index.pointed_matches(query, language)
         exact, partial = index.matches(query, language)
         english = index.is_gloss(query, language)
         lookalike: list[str] = []
@@ -945,6 +951,7 @@ class StudyBibleDB:
             # partial matches are not used.
             exact, partial, lookalike = [], [], exact
         cap = self._INDEX_MATCH_CAP
+        pointed = pointed[:cap]
         exact, partial, lookalike = exact[:cap], partial[:cap], lookalike[:cap]
         glossed = index.gloss_matches(query, language)[:cap]
 
@@ -978,6 +985,7 @@ class StudyBibleDB:
 
         original = any_of(matches("LOWER(word)", like), matches("LOWER(transliteration)", like))
         tiers = [
+            in_list(pointed),
             in_list(exact),
             any_of(in_list(glossed), in_list(partial), ("0", []) if english else original),
             any_of(matches("LOWER(short_definition)", stem_like), matches(lead, word_glob, "GLOB")),
@@ -997,18 +1005,22 @@ class StudyBibleDB:
             original,
             in_list(exact + partial + glossed + lookalike),
         )
+        # Within the pointed tier, keep pointed_matches' order (names last).
+        pointed_order = "," + ",".join(pointed) + ","
         params = [param for _, values in tiers for param in values] + where_params
         language_sql = ""
         if language:
             language_sql = "AND language = ?"
             params.append(language)
-        params.append(limit)
+        params += [pointed_order, limit]
         rows = await self._fetchall(
             f"""SELECT * FROM (
                     SELECT *, {tier_sql} AS match_tier FROM lexicon
                     WHERE {where_sql} {language_sql}
                 )
-                ORDER BY match_tier, usage_count DESC, strongs
+                ORDER BY match_tier,
+                    CASE WHEN match_tier = 0 THEN INSTR(?, ',' || strongs || ',') ELSE 0 END,
+                    usage_count DESC, strongs
                 LIMIT ?""",
             params,
         )

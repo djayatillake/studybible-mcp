@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 
 import pytest
 
@@ -11,6 +12,9 @@ from study_bible_mcp.lexicon_search import (
     LexiconIndex,
     english_stem,
     fold_transliteration,
+    has_marks,
+    pointed_word,
+    strip_cantillation,
     word_forms,
 )
 
@@ -43,6 +47,10 @@ LEXICON = [
     ("H3618", "hebrew", "כַּלָּה", "kallah", "kal.lah", "daughter-in-law: bride", "H3618. daughter-in-law", 34),
     ("H1121", "hebrew", "בֵּן", "ben", "ben", "son: child", "H1121. ben son", 4941),
     ("H6629", "hebrew", "צֹאן", "tso'n", "tson", "flock", "H6629. small cattle", 274),
+    ("H5034", "hebrew", "נָבַל", "nabel", "na.val", "to wither; be senseless", "H5034. nabel", 25),
+    ("H5035", "hebrew", "נֵ֫בֶל", "nebel", "ne.vel", "harp; bag", "H5035. nebel", 38),
+    ("H5036", "hebrew", "נָבָל", "nabal", "na.val", "foolish", "H5036. nabal", 18),
+    ("H5037", "hebrew", "נָבָל", "Nabal", "na.val", "Nabal", "H5037. Nabal", 22),
 ]
 
 
@@ -108,6 +116,25 @@ async def test_stems_and_lead_senses_outrank_deep_definition_mentions(db):
     assert await _hits(db, "righteousness", "hebrew") == ["H6666", "H6662", "H0430"]
     # torah's gloss is "instruction"; BDB's lead sense says "law".
     assert await _hits(db, "law", "hebrew") == ["H1881", "H8451", "H3618"]
+
+
+async def test_vowel_points_choose_between_words_with_the_same_letters(db):
+    # As printed in Ps 14:1, with a munah accent: the pointed form is nabal,
+    # 'foolish' (before the name Nabal), not the more used harp nebel.
+    assert await _hits(db, "נָבָ֣ל", "hebrew") == ["H5036", "H5037", "H5035", "H5034"]
+    assert await _hits(db, "נָבָל") == ["H5036", "H5037", "H5035", "H5034"]
+    assert (await _hits(db, "נֵבֶל"))[0] == "H5035"
+    # Unpointed, the letters alone cannot choose: most used first.
+    assert await _hits(db, "נבל") == ["H5035", "H5034", "H5037", "H5036"]
+    # A stored accent (the ole of חֶ֫סֶד) does not stop a pointed match.
+    assert (await _hits(db, "חֶסֶד"))[0] == "H2617"
+
+
+def test_pointed_word_drops_cantillation_but_keeps_points():
+    assert strip_cantillation("נָבָ֣ל") == unicodedata.normalize("NFD", "נָבָל")
+    assert pointed_word("נָבָ֣ל") == pointed_word("נָבָל") != pointed_word("נֵ֫בֶל")
+    assert has_marks("נָבָל") and has_marks("ἀγάπη")
+    assert not has_marks("נבל") and not has_marks("agape")
 
 
 def test_fold_transliteration():

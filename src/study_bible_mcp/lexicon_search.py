@@ -54,6 +54,30 @@ def fold_transliteration(text: str) -> str:
     return _FINAL_H.sub("", text)
 
 
+# Hebrew cantillation (te'amim), meteg, paseq and sof pasuq: reading marks
+# copied along with verse text, never part of a lexicon form's spelling.
+_CANTILLATION = re.compile("[\u0591-\u05AF\u05BD\u05C0\u05C3]")
+
+
+def strip_cantillation(text: str) -> str:
+    """Hebrew text without accents of chanting; vowel points are kept."""
+    return _CANTILLATION.sub("", unicodedata.normalize("NFD", text))
+
+
+def pointed_word(text: str) -> str:
+    """Greek or Hebrew script with its vowel points or accents, without cantillation.
+
+    'נָבָ֣ל' (as printed in a verse) and 'נָבָל' (foolish) give the same key,
+    which differs from 'נֵ֫בֶל' (harp); fold_word gives all three as נבל.
+    """
+    return unicodedata.normalize("NFC", strip_cantillation(text).strip().lower())
+
+
+def has_marks(text: str) -> bool:
+    """Whether the text carries vowel points or accents beyond cantillation."""
+    return any(unicodedata.combining(ch) for ch in strip_cantillation(text))
+
+
 def fold_word(text: str) -> str:
     """Greek or Hebrew script without accents, vowel points or punctuation."""
     text = _strip_marks(text).lower().replace("ς", "σ")
@@ -104,6 +128,8 @@ class _Entry:
     usage: int
     latin: frozenset[str]  # folded transliteration and pronunciation
     word: str  # folded original word
+    pointed: str  # original word with its vowel points or accents
+    name: bool  # a proper name (capitalised transliteration)
     gloss: str  # brief definition, lower case
     gloss_words: frozenset[str]  # its words; hyphenated compounds stay whole
 
@@ -126,7 +152,7 @@ class LexiconIndex:
             gloss = (short or "").lower()
             self._entries.append(_Entry(
                 strongs, language or "", usage or 0, latin, fold_word(word or ""),
-                gloss, frozenset(_GLOSS_WORD.findall(gloss)),
+                pointed_word(word or ""), (transliteration or "")[:1].isupper(), gloss, frozenset(_GLOSS_WORD.findall(gloss)),
             ))
             self._glosses.setdefault(language or "", set()).update(gloss_items(short))
 
@@ -159,6 +185,19 @@ class LexiconIndex:
             phrase = re.compile(rf"(?<![\w'-]){re.escape(query)}(?![\w'-])")
             found = [e for e in self._scope(language) if phrase.search(e.gloss)]
         return [e.strongs for e in sorted(found, key=lambda e: (-e.usage, e.strongs))]
+
+    def pointed_matches(self, query: str, language: str | None = None) -> list[str]:
+        """Entries whose word, points and accents included, is the query.
+
+        Only for a query that carries vowel points or accents: 'נָבָ֣ל' finds
+        nabal (foolish) and the name Nabal but not nebel (harp), which share
+        its letters. Common words come before proper names, then by usage.
+        """
+        if not has_marks(query):
+            return []
+        pointed = pointed_word(query)
+        found = [e for e in self._scope(language) if e.pointed == pointed]
+        return [e.strongs for e in sorted(found, key=lambda e: (e.name, -e.usage, e.strongs))]
 
     def matches(self, query: str, language: str | None = None) -> tuple[list[str], list[str]]:
         """(exact, partial) Strong's numbers for a transliteration or word query.

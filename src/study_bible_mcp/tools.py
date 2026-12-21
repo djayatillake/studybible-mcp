@@ -131,12 +131,12 @@ term's underlying vocabulary, or the semantic range behind an English rendering.
                 },
                 "word": {
                     "type": "string",
-                    "description": "English word to study (e.g., 'love', 'faith'). Will find the most relevant Greek/Hebrew term."
+                    "description": "Word to study (English, transliteration, or Greek/Hebrew script). Finds the most relevant Greek/Hebrew term."
                 },
                 "language": {
                     "type": "string",
                     "enum": ["greek", "hebrew"],
-                    "description": "Language to search if using 'word' parameter. Default: greek"
+                    "description": "Language for 'word'. Default: the word's script, else greek"
                 }
             }
         }

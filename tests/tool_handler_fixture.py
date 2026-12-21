@@ -42,6 +42,12 @@ LEXICON = [
     ("G5368", "greek", "φιλέω", "phileō", "to love, be fond of", "To be a friend to, to be fond of.", 25, {}),
     ("H0157", "hebrew", "אָהַב", "ahav", "to love", "To love, of human and divine love.", 217, {}),
     ("H0430", "hebrew", "אֱלֹהִים", "elohim", "God, gods", "God; also gods, divine beings.", 2600, {}),
+    # Three words spelled נבל, told apart only by their vowel points (the harp
+    # is the most used); and a Greek numeral, the top fuzzy hit for 'H5036'.
+    ("H5035", "hebrew", "נֵ֫בֶל", "nebel", "harp; bag", "A skin-bottle; a harp.", 38, {}),
+    ("H5036", "hebrew", "נָבָל", "nabal", "foolish", "Foolish, senseless.", 18, {}),
+    ("H5037", "hebrew", "נָבָל", "Nabal", "Nabal", "Nabal, husband of Abigail.", 22, {}),
+    ("G9689", "greek", "χ", "ch", "600", "Six hundred (H5036 is unrelated).", 0, {}),
 ]
 
 # Twelve entries matching "lampstand", for the search_lexicon default cap (4).
