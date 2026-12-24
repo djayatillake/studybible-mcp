@@ -373,6 +373,26 @@ def _tflsj_entry(rows: list[list[str]]) -> dict:
 # BDB - Brown-Driver-Briggs Hebrew Lexicon
 # =========================================================================
 
+# Letters the source misreads, above all pe+dagesh as mem+dagesh: {"corrections":
+# {Strong's number: {word as stored: word as BDB prints it}}, "undecided": [...]}.
+BDB_CORRECTIONS_PATH = Path(__file__).resolve().parent / "bdb_corrections.json"
+
+# A run of Hebrew letters, points and presentation forms, as the corrections key them
+HEBREW_WORD = re.compile('[\u0590-\u05ff\ufb1d-\ufb4f]+')
+
+
+def load_bdb_corrections(path: Path | None = None) -> dict:
+    with open(path or BDB_CORRECTIONS_PATH, encoding='utf-8') as handle:
+        return json.load(handle)
+
+
+def correct_bdb_hebrew(text: str, corrections: dict[str, str]) -> str:
+    """Replace the whole Hebrew words of one entry's text that its corrections list."""
+    if not text or not corrections:
+        return text
+    return HEBREW_WORD.sub(lambda word: corrections.get(word[0], word[0]), text)
+
+
 def clean_bdb_definition(text: str) -> str:
     """Clean BDB definition text.
 
@@ -429,13 +449,17 @@ def _extract_bdb_headword(html: str) -> tuple[str, str, str]:
     return word, translit, short_gloss
 
 
-def parse_bdb_lexicon(filepath: Path) -> Iterator[dict]:
+def parse_bdb_lexicon(filepath: Path, corrections: dict | None = None) -> Iterator[dict]:
     """Parse the BDB (Brown-Driver-Briggs) Hebrew lexicon JSON file.
 
     The JSON file is a list of {"top": "H1", "def": "<html>..."} entries.
     The 'top' field contains the Strong's number, and 'def' contains
-    the full HTML definition.
+    the full HTML definition. The source's misread Hebrew letters are corrected
+    from bdb_corrections.json; pass corrections={} for the text as the source has it.
     """
+    if corrections is None:
+        corrections = load_bdb_corrections()['corrections']
+
     with open(filepath, encoding='utf-8') as f:
         data = json.load(f)
 
@@ -473,6 +497,11 @@ def parse_bdb_lexicon(filepath: Path) -> Iterator[dict]:
 
         # Clean the full definition
         full_def = clean_bdb_definition(def_html)
+
+        fixes = corrections.get(strongs, {})
+        word, short_gloss, full_def = (
+            correct_bdb_hebrew(text, fixes) for text in (word, short_gloss, full_def)
+        )
 
         # If no short gloss extracted, take first meaningful line
         if not short_gloss and full_def:

@@ -2,6 +2,33 @@
 
 ---
 
+## BDB's Hebrew: pe with dagesh restored
+
+`word_study` headed H6440 (face) as מָּנֶה for פָּנֶה, H6508 as מַּרְדֵּס for פַּרְדֵּס and
+H8312 as שַׂרְעַמִּים for שַׂרְעַפִּים, and the Hebrew quoted inside BDB's definitions had
+the same fault. The import was faithful: the BDB source file itself has
+pe+dagesh as mem+dagesh throughout, and no pe+dagesh anywhere.
+
+- Genuine mem+dagesh is common, so the letters were not swapped wholesale. Each
+  word was decided on its own evidence: the verse BDB cites beside it, the other
+  verses of its entry, the words tagged with the same Strong's number, TBESH's
+  lemma, and otherwise its context. Of the 6,781 letters, 4,083 are pe, 2,675
+  stay mem, and 23 are another letter (ס, ק, ט, שׁ, כ, ב) or a stray mark.
+- 20 headwords had another letter misread as well or instead (H0324's yod as
+  resh, H7304 רָוַח as רָרַח). Each was checked against TBESH and the entry's own
+  text. BDB's vowels, word order and maqqef are left as the source has them.
+- The corrections are curated in `parsers/bdb_corrections.json` (3,718 words in
+  1,526 entries), and the import applies them. Three words are listed there as
+  undecided and left alone: H0665 `׳מּ`, H5481 `סִימְלאסמּוֺן` and H7518 `סִמְּךָ`.
+
+`scripts/repair_bdb_hebrew.py` updates an existing database's 1,526 rows (450
+headwords, 1,526 definitions) from the source file or from a patch applied with
+the standard library; it refuses, changing nothing, if a row holds anything but
+the source's text or the corrected text. The code and the database can be
+deployed in either order.
+
+---
+
 ## ANE entries mapped to the chapters each book cites
 
 `get_ane_context(reference=...)` ranks entries by the chapters they are
