@@ -1436,6 +1436,12 @@ sometimes use Hebrew numbering or contain errors.
 
 The full unabridged Brown-Driver-Briggs Hebrew lexicon (8,090 entries) comes from [eliranwong/unabridged-BDB-Hebrew-lexicon](https://github.com/eliranwong/unabridged-BDB-Hebrew-lexicon). The BDB is the standard scholarly Hebrew-English lexicon, originally published in 1906 and still widely used in academic study. Public domain text.
 
+The source misreads pe with dagesh (פּ) as mem with dagesh (מּ) throughout. The
+import corrects it word by word from
+`src/study_bible_mcp/parsers/bdb_corrections.json`, along with misread letters
+in a few headwords; three words the evidence does not settle are listed there
+as undecided and left as the source has them.
+
 ### Abbott-Smith Greek Lexicon
 
 G. Abbott-Smith's *A Manual Greek Lexicon of the New Testament* (1922) provides NT-focused definitions that complement the broader classical coverage of LSJ. The TEI XML edition (5,896 entries) comes from [translatable-exegetical-tools/Abbott-Smith](https://github.com/translatable-exegetical-tools/Abbott-Smith). Public domain text.
