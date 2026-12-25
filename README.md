@@ -1442,6 +1442,12 @@ import corrects it word by word from
 in a few headwords; three words the evidence does not settle are listed there
 as undecided and left as the source has them.
 
+The source also stores each Hebrew phrase back to front, and has maqqef as a
+rafe on the next letter. The import restores both by rule
+(`src/study_bible_mcp/parsers/bdb_word_order.py`). The runs the rule gets wrong,
+and 104 whose order is undecided and left as stored, are listed in
+`bdb_word_order.json`.
+
 ### Abbott-Smith Greek Lexicon
 
 G. Abbott-Smith's *A Manual Greek Lexicon of the New Testament* (1922) provides NT-focused definitions that complement the broader classical coverage of LSJ. The TEI XML edition (5,896 entries) comes from [translatable-exegetical-tools/Abbott-Smith](https://github.com/translatable-exegetical-tools/Abbott-Smith). Public domain text.

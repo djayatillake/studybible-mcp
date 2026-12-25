@@ -72,7 +72,9 @@ def data_dir(tmp_path):
 
 
 def _entries(data_dir: Path, **kwargs) -> dict[str, dict]:
-    return {e["strongs"]: e for e in parse_bdb_lexicon(data_dir / "DictBDB.json", **kwargs)}
+    """The entries with the source's word order, which tests/test_bdb_word_order.py covers."""
+    path = data_dir / "DictBDB.json"
+    return {e["strongs"]: e for e in parse_bdb_lexicon(path, word_order={}, **kwargs)}
 
 
 # ---------------------------------------------------------------------------

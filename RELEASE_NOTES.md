@@ -2,6 +2,41 @@
 
 ---
 
+## BDB's Hebrew: word order and maqqef restored
+
+`word_study` headed H1007 (Beth-aven) as אָ֫וֶן בֵּית for בֵּית אָ֫וֶן, and H1132 as
+בֶּןזֿוֺחֵת for בֶּן־זוֺחֵת. Both faults are in the BDB source file, not added by the
+import: it stores the words of a phrase as they are printed from left to right,
+and maqqef as a rafe on the next letter with the two words run together.
+
+- Not every run is simply reversed. Lists keep their commas, sigla of the
+  versions keep their place, an abbreviation mark (ב׳) splits a run into
+  stretches that were reversed separately, and so does a line break after a
+  maqqef. The import undoes this by rule, and by a list of exceptions.
+- Of the 33,332 runs with a space or a rafe, 32,062 follow the rule, 1,162 were
+  set one by one, and 108 (104 distinct) are undecided and keep the source's
+  order. Where BDB cites a verse with exactly a run's words side by side, 23,044
+  of 23,304 now have the verse's order; the other 260 were read and left, mostly as
+  BDB's own phrasing. About 1,600 runs rest on the rule alone, unchecked by a verse.
+- 442 of the 487 headwords with a space or a maqqef agree with TBESH, up from
+  16. The others differ in spelling, or give a second form.
+- 278 rafes that are not maqqefs stay: on letters without the dagesh or mappiq
+  one would expect (H1997 הֲמוֺנָהֿ), and in Sabean words. No letter or vowel point
+  changes.
+- Exceptions and undecided runs are curated in `parsers/bdb_word_order.json`.
+
+`word_study` also finds these entries by their Hebrew now: בֵּית אָוֶן gave H0205
+(אָוֶן), and gives H1007.
+
+`scripts/repair_bdb_word_order.py` updates an existing database's 5,494 rows
+(482 headwords, 5,494 definitions) from the source file or from a patch applied
+with the standard library. It accepts a database with or without the letter
+corrections below and makes those too where they are missing (5,703 rows in
+all). It refuses, changing nothing, if a row holds anything else. Run
+`repair_bdb_hebrew.py` before it or not at all: afterwards that script refuses.
+
+---
+
 ## BDB's Hebrew: pe with dagesh restored
 
 `word_study` headed H6440 (face) as מָּנֶה for פָּנֶה, H6508 as מַּרְדֵּס for פַּרְדֵּס and
@@ -16,7 +51,8 @@ pe+dagesh as mem+dagesh throughout, and no pe+dagesh anywhere.
   stay mem, and 23 are another letter (ס, ק, ט, שׁ, כ, ב) or a stray mark.
 - 20 headwords had another letter misread as well or instead (H0324's yod as
   resh, H7304 רָוַח as רָרַח). Each was checked against TBESH and the entry's own
-  text. BDB's vowels, word order and maqqef are left as the source has them.
+  text. BDB's vowels are left as the source has them, and so, in this change,
+  are word order and maqqef.
 - The corrections are curated in `parsers/bdb_corrections.json` (3,718 words in
   1,526 entries), and the import applies them. Three words are listed there as
   undecided and left alone: H0665 `׳מּ`, H5481 `סִימְלאסמּוֺן` and H7518 `סִמְּךָ`.
