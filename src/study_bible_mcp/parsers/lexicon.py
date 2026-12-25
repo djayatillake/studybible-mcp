@@ -23,6 +23,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..lexicon_glosses import brief_definition, gloss_row, is_grammar_label
+from .bdb_word_order import load_bdb_word_order, restore_word_order, stored_runs
 
 
 def parse_greek_lexicon(filepath: Path) -> Iterator[dict]:
@@ -449,17 +450,8 @@ def _extract_bdb_headword(html: str) -> tuple[str, str, str]:
     return word, translit, short_gloss
 
 
-def parse_bdb_lexicon(filepath: Path, corrections: dict | None = None) -> Iterator[dict]:
-    """Parse the BDB (Brown-Driver-Briggs) Hebrew lexicon JSON file.
-
-    The JSON file is a list of {"top": "H1", "def": "<html>..."} entries.
-    The 'top' field contains the Strong's number, and 'def' contains
-    the full HTML definition. The source's misread Hebrew letters are corrected
-    from bdb_corrections.json; pass corrections={} for the text as the source has it.
-    """
-    if corrections is None:
-        corrections = load_bdb_corrections()['corrections']
-
+def _bdb_source_entries(filepath: Path) -> Iterator[tuple[str, str]]:
+    """The padded Strong's number and HTML of each entry of the BDB source."""
     with open(filepath, encoding='utf-8') as f:
         data = json.load(f)
 
@@ -470,38 +462,52 @@ def parse_bdb_lexicon(filepath: Path, corrections: dict | None = None) -> Iterat
         if not isinstance(item, dict):
             continue
 
-        top = item.get('top', '')
-        def_html = item.get('def', '')
-
-        if not top or not def_html:
-            continue
-
         # Skip non-entry items (like DictInfo)
-        if not re.match(r'^H\d+', top):
-            continue
+        strongs = re.match(r'^H(\d+)([a-z]?)', item.get('top') or '')
+        def_html = item.get('def') or ''
+        if strongs and def_html:
+            yield 'H' + strongs[1].zfill(4) + strongs[2].upper(), def_html
 
-        # Normalize Strong's number
-        strongs_match = re.match(r'^(H\d+[a-z]?)', top)
-        if not strongs_match:
-            continue
 
-        strongs_raw = strongs_match.group(1)
-        num = strongs_raw[1:]
-        # Pad number part to 4 digits
-        num_clean = re.match(r'(\d+)', num).group(1)
-        suffix = num[len(num_clean):]
-        strongs = 'H' + num_clean.zfill(4) + suffix.upper()
+def bdb_stored_runs(filepath: Path) -> set[tuple[str, str]]:
+    """(Strong's number, run) for the Hebrew runs of the source, as bdb_word_order.json keys them."""
+    corrections = load_bdb_corrections()['corrections']
+    return {
+        (strongs, run)
+        for strongs, def_html in _bdb_source_entries(filepath)
+        for run in stored_runs(correct_bdb_hebrew(def_html, corrections.get(strongs, {})))
+    }
+
+
+def parse_bdb_lexicon(
+    filepath: Path, corrections: dict | None = None, word_order: dict | None = None
+) -> Iterator[dict]:
+    """Parse the BDB (Brown-Driver-Briggs) Hebrew lexicon JSON file.
+
+    The JSON file is a list of {"top": "H1", "def": "<html>..."} entries.
+    The 'top' field contains the Strong's number, and 'def' contains
+    the full HTML definition. The source's misread Hebrew letters are corrected
+    from bdb_corrections.json, and then its Hebrew phrases, stored back to front and
+    with rafe for maqqef, are restored with bdb_word_order.json. Pass corrections={}
+    or word_order={} to leave that fault as the source has it.
+    """
+    if corrections is None:
+        corrections = load_bdb_corrections()['corrections']
+    if word_order is None:
+        word_order = load_bdb_word_order()
+
+    for strongs, def_html in _bdb_source_entries(filepath):
+        # Put the source's Hebrew right: the letters first, as the word order is
+        # keyed by the corrected text
+        def_html = correct_bdb_hebrew(def_html, corrections.get(strongs, {}))
+        if word_order:
+            def_html = restore_word_order(def_html, strongs, word_order)
 
         # Extract headword info from the HTML
         word, translit, short_gloss = _extract_bdb_headword(def_html)
 
         # Clean the full definition
         full_def = clean_bdb_definition(def_html)
-
-        fixes = corrections.get(strongs, {})
-        word, short_gloss, full_def = (
-            correct_bdb_hebrew(text, fixes) for text in (word, short_gloss, full_def)
-        )
 
         # If no short gloss extracted, take first meaningful line
         if not short_gloss and full_def:

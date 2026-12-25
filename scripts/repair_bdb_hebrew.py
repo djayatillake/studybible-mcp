@@ -27,7 +27,9 @@ Two modes, both idempotent:
 
 A row is updated only while both fields still hold the source's text; a row
 already corrected is skipped. If any row holds something else, or is missing,
-nothing is changed and the conflicts are listed.
+nothing is changed and the conflicts are listed. That includes a database whose
+word order has been restored: repair_bdb_word_order.py makes these corrections
+too, so there is nothing left for this script to do after it.
 """
 
 from __future__ import annotations
@@ -59,7 +61,11 @@ def compute_changes(data_dir: Path) -> dict:
         raise SystemExit(f"No {source_path}")
     curated = load_bdb_corrections()
     corrections = curated["corrections"]
-    source = {entry["strongs"]: entry for entry in parse_bdb_lexicon(source_path, corrections={})}
+    # Letters only: repair_bdb_word_order.py restores the word order afterwards
+    source = {
+        entry["strongs"]: entry
+        for entry in parse_bdb_lexicon(source_path, corrections={}, word_order={})
+    }
 
     listed = [(strongs, word) for strongs, words in corrections.items() for word in words]
     listed += [(item["strongs"], item["stored"]) for item in curated["undecided"]]
@@ -79,7 +85,7 @@ def compute_changes(data_dir: Path) -> dict:
         )
 
     updates = []
-    for entry in parse_bdb_lexicon(source_path, corrections=corrections):
+    for entry in parse_bdb_lexicon(source_path, corrections=corrections, word_order={}):
         strongs = entry["strongs"]
         changed = {
             field: [source[strongs][field], entry[field]]
