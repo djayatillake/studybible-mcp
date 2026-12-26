@@ -2,6 +2,24 @@
 
 ---
 
+## Downloading the database no longer breaks live repairs
+
+`/download/study_bible.db` opened and closed the server's own database file for
+each request. On Linux and macOS that drops every SQLite lock the server holds on
+it, so the next outside process to use the database deleted the `-wal` and `-shm`
+files the server was still using. After a repair patch on 26 December 2026, some
+lookups failed with "database disk image is malformed" until a restart. The file
+itself was never damaged.
+
+- The server now opens the file for downloads once and never closes it
+  (`database_download.py`). It needs no extra disk space.
+- The link, the licence notice and resuming a broken-off download work as before.
+  A request for several ranges at once now gets the whole file.
+- Still true: a download leaves out changes that are only in the `-wal` file.
+- The deploy guide said a patch needs no restart. It now says when one is needed.
+
+---
+
 ## BDB's text: misread letters, geresh and HTML codes
 
 Three more faults of the BDB source file are put right on import, after the two

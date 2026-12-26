@@ -2393,16 +2393,18 @@ def _make_shared_routes():
 
     async def serve_database(request):
         """Serve the database file for download."""
-        from starlette.responses import FileResponse
-        db_path = get_db_path()
-        if not db_path.exists():
+        # Not FileResponse: it would drop the locks of the server's own connections
+        from .database_download import database_response
+        try:
+            return await database_response(
+                request,
+                get_db_path(),
+                filename="study_bible.db",
+                media_type="application/x-sqlite3",
+                headers={"X-Data-License-Notice": DATABASE_LICENSE_NOTICE},
+            )
+        except FileNotFoundError:
             return JSONResponse({"error": "Database not found"}, status_code=404)
-        return FileResponse(
-            path=str(db_path),
-            filename="study_bible.db",
-            media_type="application/x-sqlite3",
-            headers={"X-Data-License-Notice": DATABASE_LICENSE_NOTICE},
-        )
 
     async def privacy_policy(request):
         """Serve the privacy policy."""

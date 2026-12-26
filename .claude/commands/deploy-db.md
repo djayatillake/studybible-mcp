@@ -77,7 +77,8 @@ For a full database rebuild (all data, not just ANE):
 When only a few rows change (corrected URLs, deduplicated links, a data fix),
 apply the change to the live database directly instead of uploading 700MB. It
 cannot overwrite changes that exist only on the server, and it needs no extra
-volume space or restart (the server opens the file with an ordinary connection).
+volume space. Whether the server must be restarted afterwards depends on the code
+it runs: see item 4.
 
 1. Write a Python script that makes the change in one transaction, matching rows
    by natural key rather than id, and rolls back and exits non-zero if any
@@ -97,7 +98,36 @@ python3 -c "import base64,zlib,sys;print(base64.b64encode(zlib.compress(open(sys
 fly ssh console -a studybible-mcp -C "python -c \"import base64,zlib;exec(zlib.decompress(base64.b64decode('$(cat patch.b64)')))\""
 ```
 
-4. Check the live endpoint (Step 5).
+4. Restart the server straight away, unless it has the download fix. Check for
+   the fix before patching:
+
+```bash
+fly ssh console -a studybible-mcp -C "ls /app/src/study_bible_mcp/database_download.py"
+```
+
+   - **No such file: restart as soon as the patch finishes.** On that code, any
+     `/download/study_bible.db` request (crawlers make them) drops the server's
+     SQLite locks. The next outside process to close the database, even one that
+     only reads it, then deletes the `-wal` and `-shm` files the server is still
+     using, and lookups fail with "database disk image is malformed". The file
+     itself is good. SIGKILL stops the old connections from writing stale pages
+     back as they close:
+
+```bash
+fly machine list -a studybible-mcp
+fly machine restart <machine-id> --signal SIGKILL -a studybible-mcp
+```
+
+   - **The file is there: no restart is needed.** Downloads leave the locks alone
+     and the server sees the patch at its next query. A restart does no harm.
+
+5. Check the live endpoint (Step 5). Call `search_lexicon` or another search as
+   well as a lookup by number: with the fault above, some tools still answer.
+
+To read the database over `fly ssh console` on a server without the fix, open it
+as `file:/data/study_bible.db?immutable=1` (with `uri=True` in Python), which
+takes no locks and deletes nothing. It also ignores the `-wal` file, so it can
+miss the newest changes. With the fix, an ordinary connection is safe.
 
 The database runs in WAL mode and the server keeps it open, so a patch's changes
 stay in `/data/study_bible.db-wal` until SQLite checkpoints them. Anything that
@@ -205,4 +235,5 @@ This rebuilds the Docker image and deploys. The persistent volume with the DB is
 - **Order when both code and data change**: `fly deploy` the code first, then upload the database straight away. New code on the old database degrades politely: `get_textual_variant` reports that the database needs upgrading and the newly added tools report missing data. The reverse order is worse: the previous code's `get_textual_variant` reads the dropped legacy table and returns a raw SQL error until the new code is live.
 - **NEVER use raw sftp for the full uncompressed file**: it silently truncates and produces a corrupt DB. Always upload the gzip, then decompress on the server and compare the checksum.
 - **NEVER delete the live database before the replacement is verified**: upload under a temporary name and `mv` it over the old file.
-- The download endpoint (`/download/study_bible.db`) serves the file from the running instance.
+- The download endpoint (`/download/study_bible.db`) serves the file from the running instance, without changes still in the `-wal` file.
+- Server code must never open and close the live database file except through SQLite: closing it drops the locks of the server's own connections (`src/study_bible_mcp/database_download.py` explains).
