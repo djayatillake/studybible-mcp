@@ -1448,6 +1448,12 @@ rafe on the next letter. The import restores both by rule
 and 104 whose order is undecided and left as stored, are listed in
 `bdb_word_order.json`.
 
+Last, the import corrects other letters the source confuses with a lookalike
+(1,135 words, listed in `bdb_misreadings.json`), puts the geresh of a lone
+abbreviation behind it (א׳), and decodes HTML codes
+(`src/study_bible_mcp/parsers/bdb_tidy.py`). A misread word that no verse cited in
+its entry has is mostly not on the list, so some remain.
+
 ### Abbott-Smith Greek Lexicon
 
 G. Abbott-Smith's *A Manual Greek Lexicon of the New Testament* (1922) provides NT-focused definitions that complement the broader classical coverage of LSJ. The TEI XML edition (5,896 entries) comes from [translatable-exegetical-tools/Abbott-Smith](https://github.com/translatable-exegetical-tools/Abbott-Smith). Public domain text.

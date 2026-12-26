@@ -103,7 +103,7 @@ def data_dir(tmp_path, monkeypatch):
 
 
 def _entries(data_dir: Path, **kwargs) -> dict[str, dict]:
-    return {e["strongs"]: e for e in parse_bdb_lexicon(data_dir / "DictBDB.json", **kwargs)}
+    return {e["strongs"]: e for e in parse_bdb_lexicon(data_dir / "DictBDB.json", tidy=False, **kwargs)}
 
 
 # ---------------------------------------------------------------------------

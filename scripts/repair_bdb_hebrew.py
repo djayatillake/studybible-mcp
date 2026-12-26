@@ -61,10 +61,10 @@ def compute_changes(data_dir: Path) -> dict:
         raise SystemExit(f"No {source_path}")
     curated = load_bdb_corrections()
     corrections = curated["corrections"]
-    # Letters only: repair_bdb_word_order.py restores the word order afterwards
+    # Letters only: repair_bdb_word_order.py and repair_bdb_tidy.py do the rest afterwards
     source = {
         entry["strongs"]: entry
-        for entry in parse_bdb_lexicon(source_path, corrections={}, word_order={})
+        for entry in parse_bdb_lexicon(source_path, corrections={}, word_order={}, tidy=False)
     }
 
     listed = [(strongs, word) for strongs, words in corrections.items() for word in words]
@@ -85,7 +85,9 @@ def compute_changes(data_dir: Path) -> dict:
         )
 
     updates = []
-    for entry in parse_bdb_lexicon(source_path, corrections=corrections, word_order={}):
+    for entry in parse_bdb_lexicon(
+        source_path, corrections=corrections, word_order={}, tidy=False
+    ):
         strongs = entry["strongs"]
         changed = {
             field: [source[strongs][field], entry[field]]

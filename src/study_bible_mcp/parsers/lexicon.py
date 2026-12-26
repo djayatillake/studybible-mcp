@@ -23,6 +23,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..lexicon_glosses import brief_definition, gloss_row, is_grammar_label
+from .bdb_tidy import bdb_words, decode_html_codes, load_bdb_misreadings, tidy_bdb_hebrew
 from .bdb_word_order import load_bdb_word_order, restore_word_order, stored_runs
 
 
@@ -479,8 +480,27 @@ def bdb_stored_runs(filepath: Path) -> set[tuple[str, str]]:
     }
 
 
+def bdb_restored_words(filepath: Path) -> set[tuple[str, str]]:
+    """(Strong's number, word) for the Hebrew words of the source, as bdb_misreadings.json keys them."""
+    corrections = load_bdb_corrections()['corrections']
+    word_order = load_bdb_word_order()
+    return {
+        (strongs, word)
+        for strongs, def_html in _bdb_source_entries(filepath)
+        for run in stored_runs(
+            restore_word_order(
+                correct_bdb_hebrew(def_html, corrections.get(strongs, {})), strongs, word_order
+            )
+        )
+        for word in bdb_words(run)
+    }
+
+
 def parse_bdb_lexicon(
-    filepath: Path, corrections: dict | None = None, word_order: dict | None = None
+    filepath: Path,
+    corrections: dict | None = None,
+    word_order: dict | None = None,
+    tidy: bool = True,
 ) -> Iterator[dict]:
     """Parse the BDB (Brown-Driver-Briggs) Hebrew lexicon JSON file.
 
@@ -488,13 +508,16 @@ def parse_bdb_lexicon(
     The 'top' field contains the Strong's number, and 'def' contains
     the full HTML definition. The source's misread Hebrew letters are corrected
     from bdb_corrections.json, and then its Hebrew phrases, stored back to front and
-    with rafe for maqqef, are restored with bdb_word_order.json. Pass corrections={}
-    or word_order={} to leave that fault as the source has it.
+    with rafe for maqqef, are restored with bdb_word_order.json. Last, bdb_tidy.py
+    corrects other misread letters, moves geresh behind lone abbreviations and
+    decodes HTML codes. Pass corrections={}, word_order={} or tidy=False to leave
+    that fault as the source has it; tidy needs the word order restored.
     """
     if corrections is None:
         corrections = load_bdb_corrections()['corrections']
     if word_order is None:
         word_order = load_bdb_word_order()
+    misreadings = load_bdb_misreadings()['words'] if tidy else {}
 
     for strongs, def_html in _bdb_source_entries(filepath):
         # Put the source's Hebrew right: the letters first, as the word order is
@@ -502,12 +525,17 @@ def parse_bdb_lexicon(
         def_html = correct_bdb_hebrew(def_html, corrections.get(strongs, {}))
         if word_order:
             def_html = restore_word_order(def_html, strongs, word_order)
+        if tidy:
+            def_html = tidy_bdb_hebrew(def_html, misreadings.get(strongs, {}))
 
         # Extract headword info from the HTML
         word, translit, short_gloss = _extract_bdb_headword(def_html)
 
         # Clean the full definition
         full_def = clean_bdb_definition(def_html)
+        if tidy:
+            full_def = decode_html_codes(full_def)
+            short_gloss = decode_html_codes(short_gloss)
 
         # If no short gloss extracted, take first meaningful line
         if not short_gloss and full_def:

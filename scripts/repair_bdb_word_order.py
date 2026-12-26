@@ -23,10 +23,13 @@ Two modes, both idempotent:
       server from a copy of this script.
 
 The database may or may not have had the misread letters corrected by
-repair_bdb_hebrew.py. Both states are accepted, row by row, and both end as a
-fresh build has them: where the letters are still the source's, this script
-corrects them too, and says so. Afterwards repair_bdb_hebrew.py has nothing left
-to do, and refuses the database.
+repair_bdb_hebrew.py. Both states are accepted, row by row, and both end the
+same: where the letters are still the source's, this script corrects them too,
+and says so. Afterwards repair_bdb_hebrew.py has nothing left to do, and refuses
+the database.
+
+repair_bdb_tidy.py makes the last corrections of a fresh build. It includes this
+script's, so a database needs only that one, and this script refuses it afterwards.
 
 A row is updated only while it holds one of those two texts; a row already
 restored is skipped. If any row holds something else, or is missing, nothing is
@@ -49,7 +52,7 @@ FIELDS = ("word", "full_definition")
 
 
 def compute_changes(data_dir: Path) -> dict:
-    """The patch from the source's text, with or without corrected letters, to a fresh build's."""
+    """The patch from the source's text, with or without corrected letters, to the right order."""
     sys.path.insert(0, str(PROJECT_ROOT / "src"))
     from study_bible_mcp.parsers.bdb_word_order import load_bdb_word_order
     from study_bible_mcp.parsers.lexicon import bdb_stored_runs, parse_bdb_lexicon
@@ -70,9 +73,9 @@ def compute_changes(data_dir: Path) -> dict:
 
     updates = []
     for source, corrected, restored in zip(
-        parse_bdb_lexicon(source_path, corrections={}, word_order={}),
-        parse_bdb_lexicon(source_path, word_order={}),
-        parse_bdb_lexicon(source_path),
+        parse_bdb_lexicon(source_path, corrections={}, word_order={}, tidy=False),
+        parse_bdb_lexicon(source_path, word_order={}, tidy=False),
+        parse_bdb_lexicon(source_path, tidy=False),
         strict=True,
     ):
         old = [[entry[field] for field in FIELDS] for entry in (source, corrected)]

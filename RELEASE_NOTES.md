@@ -2,6 +2,41 @@
 
 ---
 
+## BDB's text: misread letters, geresh and HTML codes
+
+Three more faults of the BDB source file are put right on import, after the two
+below (`parsers/bdb_tidy.py`).
+
+- **Letters.** The source confuses letters that look alike: he and het, dalet and
+  resh, bet and kaf, gimel and nun, zayin and vav, samekh and final mem, and het
+  for final kaf with sheva. H0235 quoted Ezra 5:8 as אֲוַלְנָא for אֲזַלְנָא. Words were
+  found by changing one or two letters to get a word of a verse the entry
+  cites, and each was read in its context. 1,135 words in 789 entries are
+  corrected (1,161 places, one of them in a headword, H7356 רַ֫חַם), and 297 that
+  only look misread are listed as kept, such as Kethiv readings, variant
+  spellings and emendations. Both lists are in `parsers/bdb_misreadings.json`.
+- **Geresh.** 5,200 abbreviations that stand alone had the mark in front: ׳א is now
+  א׳. The 58 runs that still have one in front are phrases or double
+  abbreviations; 47 of them are on the undecided list of the word order.
+- **HTML codes.** Definitions held about 112,000 codes, nearly all `&#x200E;` after
+  a Hebrew word, which is dropped; `&amp;`, `&#8212;` and the like are decoded. The
+  tools already did this when showing an entry, so what readers see does not
+  change. One code is broken in the source and stays (H6767 `&m;d`).
+
+Not covered: misread words that no cited verse has in a similar form, which
+includes many dictionary forms and cognates; and vowel points, which stay as the
+source has them even where one has slipped to the next letter.
+
+`scripts/repair_bdb_tidy.py` updates an existing database's 8,055 rows from the
+source file or from a patch applied with the standard library. It accepts a
+database before or after either of the two repairs below and makes their changes
+too where they are missing, so it is the only one an old database needs. It
+refuses, changing nothing, if a row holds anything else; the two earlier scripts
+refuse a database after it. The code and the database can be deployed in either
+order. Restart the server after patching a live database.
+
+---
+
 ## BDB's Hebrew: word order and maqqef restored
 
 `word_study` headed H1007 (Beth-aven) as אָ֫וֶן בֵּית for בֵּית אָ֫וֶן, and H1132 as
